@@ -1,0 +1,24 @@
+services:
+  spanner-emulator:
+    image: gcr.io/cloud-spanner-emulator/emulator
+    ports:
+      - "9010:9010"
+      - "9020:9020"
+
+  spanner-init:
+    image: curlimages/curl
+    depends_on:
+      - spanner-emulator
+    volumes:
+      - ./scripts/init-emulator.sh:/init-emulator.sh:ro
+    entrypoint: ["/bin/sh", "/init-emulator.sh"]
+
+  app:
+    build: .
+    depends_on:
+      spanner-init:
+        condition: service_completed_successfully
+    environment:
+      - SPANNER_EMULATOR_HOST=spanner-emulator:9010
+    ports:
+      - "3000:3000"
